@@ -1,5 +1,7 @@
 # firmware-ampero2stage
 
+*Unofficial tools, emulator and patches for the Hotone Ampero II Stage, firmware V1.7.0 only. It adds a loader that runs native VFX effects from `.clo` files. No Hotone firmware is included. Most of the documentation is in Brazilian Portuguese.*
+
 Ferramentas para analisar, modificar e simular o firmware **V1.7.0 da Hotone Ampero II Stage**, com suporte a efeitos VFX carregados por arquivo `.clo`, sem regravar o firmware a cada efeito.
 
 > **Modelo:** tudo aqui foi feito e testado na Ampero II **Stage**. Não use na Ampero II Stomp nem em outra versão de firmware: os endereços só valem para a V1.7.0 da Stage.
@@ -38,7 +40,7 @@ python -I gerar_firmware.py "C:\caminho\Ampero II Stage Firmware V1.7.0.bin" UI-
 | `UI-QUAD-v29-SLOT-v2-BOTOES` | Interface nova, carregador de `.clo` e botões próprios por efeito | Gravado e testado num pedal |
 | `UI-QUAD-v31` | Interface mais nova, sem o carregador de `.clo` | Só no emulador |
 
-O primeiro gera o arquivo de sha256 `e7b60c740ab714649fecc5640bcb888d6e0cd60ee0d6bc8a46b5ad350f40e853`. Antes de gravar, leia o [roteiro](ampero2-dsp/docs/roteiro-carregador.md).
+O primeiro gera o arquivo de sha256 `e7b60c740ab714649fecc5640bcb888d6e0cd60ee0d6bc8a46b5ad350f40e853`. Antes de gravar, leia [GRAVAR.md](GRAVAR.md).
 
 ## Efeitos VFX
 
@@ -99,4 +101,12 @@ Documentos: [guia](ampero_mod/docs/GUIA-AMPERO2.md), [mapa do firmware](ampero_m
 - Alguns testes de `tools/sim/testes` usam capturas e estados do pedal simulado que não estão aqui.
 - Os documentos citam pastas de trabalho (`<temp>`) que não fazem parte do repositório.
 
-Créditos e licenças de terceiros: [TERCEIROS.md](TERCEIROS.md). Os efeitos em `ampero_mod/efeitos` declaram licença MIT; o restante ainda não tem licença definida.
+## Segurança
+
+Um `.clo` é código nativo: roda no DSP sem isolamento. Só importe arquivos de quem você confia, ou monte os seus a partir das fontes.
+
+## Licença
+
+Código, patches, efeitos e documentos deste projeto: [MIT](LICENSE), sem garantia de nenhum tipo. A licença não cobre o firmware da Hotone nem os itens de [TERCEIROS.md](TERCEIROS.md).
+
+Projeto independente, sem ligação com a Hotone. Gravar firmware modificado pode afetar a garantia do pedal.

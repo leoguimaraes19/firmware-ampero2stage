@@ -1,5 +1,7 @@
 # Roteiro: teste do carregador de efeitos no pedal
 
+> **Registro histórico** dos testes feitos num pedal. Cita imagens intermediárias que não estão no repositório. Para gravar o firmware atual, siga [GRAVAR.md](../../GRAVAR.md).
+
 Ampero II Stage, firmware V1.7.0. Escrito em 31/12/2026. **Teste concluído no pedal em 31/12/2026: etapas 0 a 7 com o resultado esperado**, da 5 em diante com o CARREGADOR-V29. A etapa 8 (voltar à V29 pura) é opcional.
 Quem grava é você, pelo Ampero II Editor. Siga na ordem e pare onde estiver escrito PARE.
 

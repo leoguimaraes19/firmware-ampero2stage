@@ -1,6 +1,6 @@
 # Tela Patch do MCU V1.7.0 (análise só no PC, 20/12/2026)
 
-Rascunhos e decompilações: `<temp>\agentes\patch\`
+Rascunhos e decompilações: `<temp>\patch\`
 (`telas.c` = cria/sai/atualiza das 31 telas, `cb.c` = tratador da tela Patch, `g.c`/`k.c`/`h.c` = getters e tratadores,
 `dlg.py` = tabelas de diálogo, `thunks.py` = atalhos).
 
@@ -105,7 +105,7 @@ Todas as funções abaixo são exec ITCM com o atalho (arq) para chamar do nosso
 | `modo_stomp` | `0x1AA70()` atalho `0x4CA6C` | byte `P+0x331` (0x200068A1); cache `ctx+0x2C0`. |
 | `slot[i].usado/cat/ligado` | `m = 0x1897C(i)` atalho `0x4CA9E` (byte `P+0xB7F+i`), depois `0x1A158(m, char *cat, u32 *id, char *ligado)` atalho `0x4C59E` | retorna 0 ok / −1 vazio (`cat=-1`). `cat` 0..11 = mesma ordem do enum `K_*` (DYN..RVB, conferido com `categories_v170.json`); o firmware vai até 17 (12..17 sem cor no protótipo). `ligado` = `*(P+0x272C+cena*0xE+m)` (por cena). [S: ordem exata dos ponteiros r1/r3 — decompilação confusa; testar no simulador] |
 | `slot[i].nome` | `NomeEfeito(cat, grupo, item)` | receita já usada em `favoritos.c`: `PosDoId(cat,id)` arq `0x6CADC`, `Separa` `0x6E040`, `NomeEfeito` `0x70B2C`. Nome de categoria: `0x79CA4(cat)`. |
-| `sel` | — | não existe na tela Patch; seleção de bloco é da tela de cadeia (ver agente da cadeia). |
+| `sel` | — | não existe na tela Patch; seleção de bloco é da tela de cadeia (ver TELA-STOMP.md). |
 | `split` | — | não rastreado aqui. |
 | `param[k]` | **ler os widgets 0x801+k** (recomendado) | a fábrica continua calculando tudo dentro do widget mesmo escondido. `BUTTON_GetUserData(h, buf, 0x9C)` (atalho `0x4C5D0`), `h = WM_GetDialogItem(win, 0x801+k)` (exec `0x37DE8`, atalho `0x4C53A`). Em `buf`: `+0x38` float mín, `+0x3C` float máx, `+0x40` float valor, `+0x44` rótulo (35 B, ex. "3-DRV Gain"), `+0x67` texto do valor (35 B, "OFF" quando sem parâmetro). `fracao_mil = (v-mín)*1000/(máx-mín)`. [V pelos setters `0x80E36DE4/36F02/36EBC`] |
 | `param[k]` (via getters) | `0x19340(k, char*slot, char*cat, u32*id, u8*par)` atalho `0x4D2DC` | slot<12: efeito; valor `0x1A240(0x1897C(slot), par)` (atalho `0x4C580`); mín/máx `0x80E2DED0`/`0x80E2DD54`, texto `0x80E2E4A4`, nome do parâmetro `0x80E22068(cat,id,par)`. slot 0xC = volume, 0xD = BPM, 0xE/0xF = entradas, −1 = OFF. Mais trabalhoso; preferir a linha acima. |

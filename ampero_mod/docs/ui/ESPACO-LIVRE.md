@@ -2,7 +2,7 @@
 
 20/12/2026. Só análise no PC: nada foi gravado no pedal e nenhum `.bin` foi alterado.
 Offsets são da seção MCU (`extraido_v170\s0_tipo00_mcu_rt1052.bin`); execução = offset + `0x80DB3AD0`.
-Scripts e saídas: `<temp>\agentes\espaco\`
+Scripts e saídas: `<temp>\espaco\`
 (`espaco.py`, `verif.py`, `quem.py`, `grandes.py`, `rle_otimo.py`, `png\`, `rw812666e4.bin`).
 
 ## Resumo

@@ -6,7 +6,7 @@ RAIZ = os.path.dirname(os.path.abspath(__file__)); MOD = os.path.join(RAIZ, 'amp
 CCES = os.environ.get('CCES', r'C:\analog\cces\3.1.0'); PY = [sys.executable, '-I']
 OFICIAL = 'ff2cc6c82631f031240f4aeb363e544220272e209b35cfe74db293e2bf68b256'
 TERCEIROS = (('externos/ampero2-emu', 'https://github.com/weertyixa/ampero2-emu.git', '0a8820aa3583eb6b6d9ba07c213dadfca2d3da7c'),
-             ('_vfx_spec/vfx-guitar-plugin-spec', 'https://github.com/ricardojlrufino/vfx-guitar-plugin-spec', '3cffcccceb2f1eec0ecb8923d6d8c3ab13290aed'))
+             ('_vfx_spec/vfx-guitar-plugin-spec', 'https://github.com/tonefx-hub/vfx-guitar-plugin-spec.git', '3cffcccceb2f1eec0ecb8923d6d8c3ab13290aed'))
 SECOES = ('s0_tipo00_mcu_rt1052.bin', 's1_tipo01.bin', 's2_tipo02.bin', 's3_tipo10_dados.bin', 's4_tipo20_dsp.bin', 's5_tipo21_dsp.bin')
 roda = lambda *c, **k: subprocess.run(list(c), check=True, **k)
 

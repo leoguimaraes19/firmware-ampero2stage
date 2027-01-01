@@ -6,15 +6,17 @@ Todos os endereços valem **só** para a V1.7.0. Todos os comandos rodam na past
 
 ## 1. Regras de segurança
 
-1. Nunca gravar no equipamento sem autorização do dono, dizendo antes o que será sobrescrito. Quem grava é o dono, pelo editor, por USB.
-2. **Recuperação oficial (editor da Hotone; em 30/12/2026 o dono confirmou que o pedal **entra** no modo; regravar por ele ainda não foi testado):** desligar o pedal com o USB conectado, segurar **MODE + 6 + 7**, ligar, abrir o Ampero II Editor, Firmware Update, escolher o firmware oficial. Detalhes: `docs/firmware-map.md`, seção 2j. Ter à mão o firmware oficial V1.7.0 e a v6, e backup dos presets.
+1. Gravar substitui o firmware inteiro. Só grave no seu próprio pedal, pelo editor da Hotone, por USB, com backup dos presets.
+2. **Recuperação oficial:** com o pedal desligado e o USB conectado, segurar **MODE + 6 + 7**, ligar, abrir o Ampero II Editor, Firmware Update e escolher o arquivo. Entrar no modo e regravar por ele funcionou num pedal em bom estado (31/12/2026). **Com um firmware que não liga, nunca foi testado.** Detalhes: `docs/firmware-map.md`, seção 2j.
 3. Conferir os bytes originais antes de alterar e recusar se não baterem. Não reaproveitar endereços de outra versão.
 4. Separar no relato: verificado no computador/simulador, verificado no pedal, não verificado.
-5. Efeito é código nativo sem isolamento: não carregar arquivo de origem desconhecida. Não publicar nada sem autorização.
+5. Efeito é código nativo sem isolamento: não carregar arquivo de origem desconhecida.
 
-## 2. Preferências do dono
+## 2. Como ler este guia
 
-- Responder em português do Brasil; `firmware-map.md` é em inglês (regra do AGENT.md da especificação VFX).
+- É o caderno de trabalho do projeto, em ordem de descoberta. Trechos antigos podem ter sido superados pelos mais novos.
+- "O dono" é o dono do pedal usado nos testes. "Relato do dono" quer dizer testado no pedal, não só no simulador.
+- Os nomes `...-TESTE.bin` são imagens de trabalho que não estão no repositório; as prontas saem de `deltas/`.
 - Efeito novo deve aparecer **na categoria certa, com nome correto e parâmetros identificados**.
 
 ## 3. Ferramentas e pastas
@@ -22,7 +24,7 @@ Todos os endereços valem **só** para a V1.7.0. Todos os comandos rodam na past
 | O quê | Onde |
 |---|---|
 | Especificação VFX (não apagar; o build usa) | `..\_vfx_spec\vfx-guitar-plugin-spec` |
-| Compilador SHARC (CrossCore Embedded Studio 3.1.0, **licença de avaliação, com prazo**) | `C:\analog\cces\3.1.0` |
+| Compilador SHARC (CrossCore Embedded Studio 3.1.0, exige licença da Analog Devices) | `C:\analog\cces\3.1.0` |
 | Zig 0.14.1 (testes no PC; variável `ZIG`) | `C:\Tools\zig-x86_64-windows-0.14.1\zig.exe` |
 | Ghidra 12.1.4 com extensão SHARC (decodifica só parte do SHARC+) | `C:\Tools\ghidra_12.1.4_PUBLIC` |
 | Firmware extraído do oficial | `extraido_v170\` |
@@ -309,13 +311,13 @@ Ferramenta: `python -I tools/analise/mcu_dis.py dis|xref|lit ...` (objdump ARM d
 - `VISUAL-TEMAS-v4-TESTE.bin` = v3 + `patch/patch_visual_temas.py`: tema 0 → Escuro do protótipo (F2AF48), 2 → Carbono (branco), 4 → Meia-noite (6FB8FF). **Não testada no pedal.** Onde se escolhe o tema no pedal: não verificado.
 - Confirmado pelo dono: o tema é escolhido em **Global → Display → Color** (estava num dos azuis).
 
-### Espaço para código novo (20/12, agente, só análise; ver `docs/ui/ESPACO-LIVRE.md`)
+### Espaço para código novo (20/12, só análise; ver `docs/ui/ESPACO-LIVRE.md`)
 
 - **Correção importante:** o trecho "sem referências" usado pela v6 e pela FAV (`0x80E5A1D8`, off `0xA6708`) é o **tratador nº 14 de uma tabela RW** (`0x81267790`), registrada no boot por `0xA3ED0` (texto `retyCnt >= %d taskId...`). Funcionou no pedal até agora, mas se esse tratador for chamado o pedal executa nosso código: **mover o código da v6/FAV para outro lugar e restaurar o original**. 29 das 272 "mortas" de `tools/mcu_dead_candidatas.txt` têm ponteiro nos dados RW (comprimidos; `__scatterload` tabela `0x4C4B0`, descompressão `0x4C3E8`, destino `0x812666E4`).
 - Os 121 bitmaps têm referência (via tabelas RW). A imagem 800x480 `0x395904` é a tela **FIRMWARE UPDATE/RESTORE MODE**, não o fundo de Patch (anotação anterior errada).
 - Carga: offsets `0x4C530..0x4B2C14` → `0x80E00000..0x812666E4`; MPU executável, cache WT. Livre recomendado: trocar o QR A (220x220, tela Sobre) por cor sólida → **61.496 B em off `0x34FD10` (exec `0x811037E0`)**; QR B mais 61.580 B em `0x35F118` (exec `0x81112BE8`).
 
-### Tela Patch (agente, só análise; ver `docs/ui/TELA-PATCH.md`)
+### Tela Patch (só análise; ver `docs/ui/TELA-PATCH.md`)
 
 - Tela **id 2** (cria `0x80E17934`, atualiza `0x80E17B4C`, tratador `0x80E4D974`, diálogo `0x80EB74C0`, 53 widgets), serve Patch e Stomp (`ctx+0x2C0`). Não é recriada ao trocar de preset. Gancho proposto: ponteiros do tratador em off `0x64040`/`0x6448C` e `bl GUI_Exec` em `0x64942`. Getters: preset `0x1F590`, nome `0x19C34`, BPM `0x3542C`, volume `0x19A04`, cena `0x19FB8` (5 cenas), modo `0x1AA70`. Não testado.
 

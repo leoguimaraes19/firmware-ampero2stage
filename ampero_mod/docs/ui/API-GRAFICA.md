@@ -1,14 +1,14 @@
 # API gráfica do firmware MCU — Ampero II Stage V1.7.0 (20/12/2026)
 
 Só análise no PC (Ghidra 12.1.4 headless numa cópia do projeto, objdump do CCES, scripts em
-`scratchpad\agentes\api\`). Nada foi gravado no pedal. Cabeçalho C: `patch\ui\gui_api.h`
+`<temp>\api\`). Nada foi gravado no pedal. Cabeçalho C: `patch\ui\gui_api.h`
 (compila com o gcc do CCES `-mcpu=cortex-m7 -mthumb -Os`; não foi testado no pedal).
 
 ## Como a biblioteca está montada
 
 - É **emWin** (SEGGER), compilado no ITCM (endereços `0x0001xxxx..0x0004xxxx`, offset na seção = end + 0x1C).
   O código das telas (`0x80E...`) chama tudo por **atalhos** `movw ip; movt ip; bx ip` em `0x80E00000..0x80E01A00`
-  (781 atalhos; lista em `scratchpad\agentes\api\thunks.txt`, chamadas contadas em `thunkcount.txt`).
+  (781 atalhos; lista em `<temp>\api\thunks.txt`, chamadas contadas em `thunkcount.txt`).
 - Assinatura das funções públicas: `GUI_Lock()` = `0x15B54`, `GUI_Unlock()` = `0x16E94` (279/281 chamadores).
 - Contexto `GUI_pContext` (emWin): +0x18 PenSize, +0x1C pAFont, +0x20 LBorder, +0x22/+0x24 DispPosX/Y,
   +0x2A TextMode, +0x2C TextAlign, +0x4C/+0x50 xOff/yOff da janela, +0x64/+0x65 fator AA/HiRes.

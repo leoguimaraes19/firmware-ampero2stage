@@ -1,7 +1,7 @@
 # VFX: lessons learned in firmware reverse engineering
 
 What went wrong, or nearly did, while analyzing and modifying firmwares for VFX. Read it **before** starting a new firmware and add what you learn
-(rules and entry template in [AGENT.md](AGENT.md), section 6).
+(rules and entry template in [AGENT.md](https://github.com/tonefx-hub/vfx-guitar-plugin-spec/blob/main/AGENT.md), section 6).
 
 Addresses and numbers belong to the firmware named in **Source**: they are examples and are not valid elsewhere. **Evidence** says where the lesson
 was observed: `device`, `emulator` or `analysis` (reading the binary or captures).
@@ -101,7 +101,7 @@ was observed: `device`, `emulator` or `analysis` (reading the binary or captures
 - **Symptom:** the loader could not check the CRC over a copy: the largest module is many times the processor's free heap.
 - **Cause:** the firmware copies a module from storage into its block's window each time the effect is selected, not at boot.
 - **Rule:** check the CRC over the stored bytes the firmware will copy from, record that choice, and accept that a later change to storage
-  is not caught until the next boot ([`spec/10`](spec/10-firmware.md) leaves the place to the firmware).
+  is not caught until the next boot ([`spec/10`](https://github.com/tonefx-hub/vfx-guitar-plugin-spec/blob/main/spec/10-firmware.md) leaves the place to the firmware).
 
 ## Protocol, storage and flashing
 

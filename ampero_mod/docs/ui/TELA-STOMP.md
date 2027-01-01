@@ -5,7 +5,7 @@
 Notação: `exec` = endereço de execução; `arq` = offset na seção MCU (`exec − 0x80DB3AD0`; bloco ITCM: `exec + 0x1C`).
 **[V]** = verificado (decompilação, bytes ou tabela lida no arquivo). **[S]** = suposição.
 
-Rascunho (decompilações, scripts): `<temp>\agentes\stomp\`
+Rascunho (decompilações, scripts): `<temp>\stomp\`
 (`d1.c`…`d8.c`, `upd.c`, `thunks.txt`, `bitmaps.txt`).
 
 ## Resumo para quem vai escrever `patch/ui/tela_cadeia.c`

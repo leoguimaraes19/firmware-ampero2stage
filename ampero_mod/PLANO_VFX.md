@@ -4,7 +4,7 @@
 
 ## Resultado da etapa 1
 - Drive substituído: **Tube Clipper** (nos dois núcleos; os dois executam drives).
-- Arquivo: `patch/Ampero II Stage Firmware V1.7.0 VFX-GAIN-TESTE.bin` (parte da sua v6; só a seção do DSP muda).
+- Arquivo: `patch/Ampero II Stage Firmware V1.7.0 VFX-GAIN-TESTE.bin` (parte da v6; só a seção do DSP muda).
   SHA-256 `819bd3ebb1a55c2e42f5862969ca4dc8bcc91a6502bba06f4d4fc27f99670718`.
 - Botões na tela: **Gain** controla o volume (0 = -24 dB, 50 = -6 dB, 67 = 0 dB, 100 = +12 dB). Volume, Bass e Treble não fazem nada.
 - Simulador, núcleo 1: a fábrica criou e destruiu o efeito e o laço de áudio o chamou; 256 de 256 amostras iguais às do computador.
@@ -66,7 +66,7 @@ botões na tela; só o som muda. Assim não se mexe no MCU, em contagens, em nom
 - Candidato: um drive que você nunca usa (a escolher).
 - O gain de teste usa o botão `Gain` (0 a 100) do drive; o adapter converte para a faixa do manifesto.
 
-## Base: a sua v6, não o firmware de fábrica
+## Base: a v6, não o firmware de fábrica
 O pedal está com a `DIVISAO-v6` (PLANO_MOD_ROTEAMENTO.md, seção 16). O patch VFX tem de partir dela, senão a divisão pela posição
 do Split se perde. Os trechos que a v6 altera no DSP (`0x8F29xx`, `0x8F06F2`, blocos em `0x80BFBB90` e `0x80F10C60`) ficam fora da
 região dos drives (SW `0x83BA17`..`0x85CEB2`). O script deve conferir os bytes originais e recusar outra imagem.
