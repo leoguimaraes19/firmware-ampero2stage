@@ -38,11 +38,23 @@ python -I gerar_firmware.py "C:\caminho\Ampero II Stage Firmware V1.7.0.bin" UI-
 | Delta | O que traz | Situação |
 |---|---|---|
 | `UI-QUAD-v29-SLOT-v2-BOTOES` | Interface nova, carregador de `.clo` e botões próprios por efeito | Gravado e testado num pedal |
+| `UI-QUAD-v29-SLOT-v2-VFX` | O anterior, com efeitos `.vfx` nos próprios blocos (MOD, DLY, RVB...), conforme a especificação VFX | **Só no emulador, nunca gravado num pedal** |
 | `UI-QUAD-v31` | Interface mais nova, sem o carregador de `.clo` | Só no emulador |
 
 O primeiro gera o arquivo de sha256 `e7b60c740ab714649fecc5640bcb888d6e0cd60ee0d6bc8a46b5ad350f40e853`. Antes de gravar, leia [GRAVAR.md](GRAVAR.md).
 
-## Efeitos VFX
+## Efeitos `.vfx` (especificação)
+
+Com o firmware `UI-QUAD-v29-SLOT-v2-VFX`, o efeito é um `.vfx` da [especificação VFX](https://github.com/tonefx-hub/vfx-guitar-plugin-spec), enviado por USB e listado no bloco dele, no grupo "VFX". O slot de Sound Clone é só o lugar onde ele fica guardado. O SDK compila com o alvo `ampero2-stage`, sem o CCES:
+
+```sh
+vfx-sdk build meu-efeito
+vfx-sdk install meu-efeito --target ampero2-stage --slot 30
+```
+
+O patch é `ampero_mod/patch/patch_vfx_spec.py`; os testes, `ampero_mod/tools/sim/vfx_spec_sim.py` e `ampero_mod/tools/sim/vfx_dsp`.
+
+## Efeitos em arquivo `.clo` (formato anterior)
 
 As fontes ficam em `ampero_mod/efeitos` e os arquivos prontos em `ampero_mod/efeitos/clo`. Importe o `.clo` pelo editor da Hotone, num slot vazio de Sound Clone.
 

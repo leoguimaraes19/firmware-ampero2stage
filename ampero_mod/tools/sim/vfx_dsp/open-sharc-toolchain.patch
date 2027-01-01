@@ -1,0 +1,13 @@
+diff --git a/crates/sharc-isa/src/target_codec.rs b/crates/sharc-isa/src/target_codec.rs
+index 5463859..4d237ce 100644
+--- a/crates/sharc-isa/src/target_codec.rs
++++ b/crates/sharc-isa/src/target_codec.rs
+@@ -100,7 +100,7 @@ fn mods_of(fam: Family, b: Bits, write: bool) -> Option<Mods> {
+     let word = b.w != 0;
+     match fam {
+         Family::Sub => sub_mod(b, write).map(|mm| Mods { lw: false, mm }),
+-        Family::Ex3d if b.ex == 0 => None,
++        Family::Ex3d if b.ex == 0 && word => None, // CCES emits the non-exclusive sub-word form
+         _ if word => (b.ex != 0 && b.x == 0).then_some(Mods {
+             lw: b.l != 0,
+             mm: MemMod {

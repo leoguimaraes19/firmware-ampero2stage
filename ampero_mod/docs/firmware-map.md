@@ -515,6 +515,39 @@ The preset stores the module ID, so an ID missing from the matrix is sent as ind
 | Presets store an identifier | Partially: the MCU sends a module ID per position. Whether presets store the ID or a list index is **not verified**. |
 | Transport `0x1000`..`0x1003` | Not started. The factory commands that write capture slots are mapped (section 2h). |
 
+(The table is the state before 2027-01-01. Section 3.1 is the patch that answers it.)
+
+### 3.1 VFX effects in their own blocks (`patch/patch_vfx_spec.py`, 2027-01-01)
+
+Nothing in this section was run on a device. Base: UI-QUAD-v29-SLOT-v2-BOTOES, whose DSP loader was.
+
+| Requirement | How | Checked |
+|---|---|---|
+| Effect lists, every reader | 27 of the 29 tables at 0x80E91E24 (18 functions each, one per category) replaced for DYN, FREQ, WAH, DRV, EQ, MOD, DLY and RVB: a group "VFX" after the factory groups | `emulator` |
+| Storage | the 30 Sound Clone slots hold the container (record 24 + 0x88 bytes before it). The Clone list shows such a slot as "(VFX)", never as a capture with the effect's name | `emulator` |
+| Presets store an identifier | category of the block and `type byte << 24 \| 0x800000 \| (id * 2654435761 >> 9)`; factory IDs never set bit 23 | `emulator` |
+| Missing effect | shown as "VFX not found" with no knobs; the preset keeps its identifier; the DSP gets an empty container, refuses it and passes the sound | `emulator` |
+| DSP | module index 0x1000 + slot, with the real category. Core 1 SW 0x8F0263 and core 2 SW 0xA80868 jump to a 24-byte stub that sends such an index to the loader and everything else on | `emulator` |
+| Transport | `0x1000`, `0x1001` (installed and factory effects) and `0x1003`, beside the manufacturer's protocol. `0x1002` is absent: the lists are live | `emulator` |
+| Block `amp` | refused with status 6 | `emulator` |
+
+Found on the way:
+
+- **Table 8 (position -> group, item) also returns the module ID.** The preset takes its ID from there. Returning 0 passed every table test
+  and made the firmware assert (PresetInterface.c 2014) when an effect was picked; only the screen emulator showed it. `emulator`
+- An ID not in the tables asserts as well (table 13), so a missing effect needs answers in every table. `analysis`
+- The MCU list of slots in use (0x20010988 + 0x280) has two entries and the current scene follows at +0x285. Every module of type 0x0F is
+  written there, with no bound: the patch removes the write and replaces its reader (0x34824) by a look at the chain. `emulator`
+- The DSP keeps slot files by chain position (12 places), so the number of VFX effects is not limited by it. `analysis`
+- The knob description and what `0x1001` needs (`KNB1`, `DSC1`) are inside the record, after the relocations, covered by the container's CRC. The loader ignores them. `emulator`
+
+Checks: `tools/sim/vfx_spec_sim.py` (the pedal's ARM code, the specification's own transport tools), `tools/sim/vfx_dsp/` (the firmware's
+factory and loader on both cores: nine effects in eight blocks and four tempo-synced cases equal to the computer, sample for sample; ten factory modules equal to
+the base image) and the screen emulator (pick, knobs, save, power cycle, remove, reinstall in another slot).
+
+**Not verified:** anything on the device; USB and SPI timing; the real load against the declared cost; clicks when effects change; the manufacturer's
+editor with a VFX effect in the chain. The screen emulator sometimes stalls in a wait for the DSP, with the base image too.
+
 ## 4. Blocker: toolchain
 
 (Resolved in 4.1 by ADI's compiler.) VFX builds effects with Zig (LLVM). LLVM has no SHARC / SHARC+ backend, so no VFX effect can be compiled for the core that runs audio here.
