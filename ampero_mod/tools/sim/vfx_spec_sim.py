@@ -1,5 +1,5 @@
 """Prova no computador de patch/patch_vfx_spec.py (parte do MCU), com o codigo do proprio firmware no Unicorn:
-  transporte   os quadros das ferramentas da spec (upload.Link) entram pela leitura USB; as respostas sao lidas pelas mesmas ferramentas
+  transporte   os quadros das ferramentas da spec (upload.Link) entram pelas leituras USB e Bluetooth; as respostas sao lidas pelas mesmas ferramentas
   blocos       as tabelas que a tela consulta: grupo "VFX", nomes, IDs, custos, botoes e textos; as de fabrica, iguais as da imagem base
   preset->DSP  o montador da mensagem e o envio dos arquivos de slot, com o preset em RAM
 Nao cobre: telas (ver tela_sim.py), driver USB, o enlace com o DSP, tempo.
@@ -40,15 +40,21 @@ class P(Pedal):
             a, n, _ = self.regs(); assert 0 < n <= 0x1E0
             if self.fila <= 0: return self.ret(0)
             self.fila -= 1; self.saida.append(bytes(u.mem_read(a, n))); self.ret(n)
+        self.entrada_bt, self.saida_bt = [], []
+        def le_bt(u, *_):
+            b = self.entrada_bt.pop(0) if self.entrada_bt else b''; u.mem_write(self.regs()[0], b); self.ret(len(b))
+        def manda_bt(u, *_):
+            a, n, _ = self.regs(); assert 0 < n <= 0x1E0; self.saida_bt.append(bytes(u.mem_read(a, n))); self.ret(n)
         def aviso(u, *_): self.avisos.append(self.regs()); self.ret()
         def arq(u, *_):
             _, a, pos = self.regs(); self.enviados.append((pos, bytes(u.mem_read(a, 8840)))); self.ret(1)
-        for o, f in ((0x734, malloc), (0x792, free), (0x6B8C, le), (0x6BD2, manda), (0x3AB3C, aviso), (0x5060, arq), (0x5300, lambda u, *_: self.ret(1)))     :   # 0x5300: envio pelo SPI, que espera o DSP
+        for o, f in ((0x734, malloc), (0x792, free), (0x34A6A, le), (0x34AC0, manda), (0x6B8C, le_bt), (0x6BD2, manda_bt), (0x3AB3C, aviso), (0x5060, arq), (0x5300, lambda u, *_: self.ret(1)))     :   # 0x5300: envio pelo SPI, que espera o DSP
             u.hook_add(UC_HOOK_CODE, f, begin=o, end=o)
         for o in (0x24400, 0x1A0E0): u.hook_add(UC_HOOK_CODE, lambda u, *_: self.ret(1), begin=o - 0x1C, end=o - 0x1C)
         from unicorn import UC_HOOK_MEM_UNMAPPED
         u.hook_add(UC_HOOK_MEM_UNMAPPED, lambda u, t, a, n, v, *_: print('memoria %#x, em %#x, de %#x' % (a, u.reg_read(UC_ARM_REG_PC), u.reg_read(UC_ARM_REG_LR))) and False)
-        self.usb, = struct.unpack_from('<I', imagem, 0x24288)
+        self.usb, = struct.unpack_from('<I', imagem, 0x2429C)          # literais que o boot registra, nao o nome da funcao
+        self.bt, = struct.unpack_from('<I', imagem, 0x24288)
     # porta MIDI, para upload.Link
     def send(self, q): self.entrada.append(bytes(q)); self.volta()
     def volta(self): return self.call(self.usb & ~1, 0x200D0000, 0x200)
@@ -65,6 +71,14 @@ class P(Pedal):
         return v - (1 << 32) if r == 'i' and v >> 31 else v
     def pos(self, tab, c, v):
         r = self.t(tab, c, v, 0x200E0000, 0x200E0002); return (r, *struct.unpack('<hh', self.u.mem_read(0x200E0000, 4)))
+
+
+class Bt:
+    """a mesma interface de porta, pelo receptor Bluetooth"""
+    def __init__(self, p): self.p = p
+    def volta(self): return self.p.call(self.p.bt & ~1, 0x200D0000, 0x200)
+    def send(self, q): self.p.entrada_bt.append(bytes(q)); self.volta()
+    def poll(self): self.volta(); s, self.p.saida_bt = self.p.saida_bt, []; return s
 
 
 def troca(raw, off, novo, crc=True):
@@ -111,7 +125,20 @@ for q in outros: p.entrada.append(q); n = p.volta(); volta.append(bytes(p.u.mem_
 ver('mensagens do editor da Hotone e outros SysEx seguem intactos para o firmware', volta == outros and not p.saida)
 p.semmem = True; e = estado(link, 30, r0); p.semmem = False
 ver('sem memoria livre: responde mesmo assim', e in (0, 7), e)
-p = P(NOVO, flash); link = upload.Link(p, timeout=3)
+bt = Bt(p); lbt = upload.Link(bt, timeout=3); i = lbt.info()
+ver('Bluetooth: 0x1003 responde, e nada sai pelo USB', i['target'] == 'ampero2-stage' and not p.saida)
+upload.install(lbt, docs[0], 28, say=lambda *_: None); ver('Bluetooth: 0x1000 grava, sem nada pelo USB; o USB ve o efeito', not p.saida and link.info()['slots'][27]['name'] == m0['name'] and not p.saida_bt)
+qs2 = transport.packetize(transport.write_request(29, r0), 77); antes2 = bytes(flash)
+for q in qs2[:3]: p.send(q)
+bt.send(transport.ack_frame(5)); bt.send(qs2[3])
+ver('pedaco ou confirmacao do outro canal nao entra na transferencia', not p.saida and not p.saida_bt and bytes(flash) == antes2)
+for q in qs2[3:]: p.send(q)
+ver('   e ela termina pelo canal dela', p.saida and not p.saida_bt and link.info()['slots'][28]['name'] == m0['name'])
+for q in qs2[:3]: p.send(q)
+ver('pedido completo no outro canal: respondido; a transferencia parada nao grava', lbt.info()['target'] == 'ampero2-stage' and not p.saida)
+p.saida.clear(); p.saida_bt.clear(); p.entrada_bt.append(outros[0]); n = bt.volta()
+ver('Bluetooth: mensagem da Hotone segue intacta', bytes(p.u.mem_read(0x200D0000, n)) == outros[0] and not p.saida_bt)
+p = P(NOVO, bytearray(antes)); flash = p.flash; link = upload.Link(p, timeout=3)
 ver('apos religar', [s['name'] for s in link.info()['slots'][:len(ef)]] == [m['name'] for m, _ in ef])
 
 print('\n-- 0x1001'); ruins = []; total = 0; vistos = {}

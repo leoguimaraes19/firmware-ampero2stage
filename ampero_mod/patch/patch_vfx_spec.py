@@ -1,8 +1,8 @@
 """Suporte a VFX conforme a spec (tonefx-hub/vfx-guitar-plugin-spec): os efeitos instalados aparecem no proprio bloco (MOD, DLY, RVB...),
-num grupo "VFX", o preset guarda o identificador, e o pedal responde aos comandos 0x1000, 0x1001 e 0x1003 por USB.
+num grupo "VFX", o preset guarda o identificador, e o pedal responde aos comandos 0x1000, 0x1001 e 0x1003 por USB e por Bluetooth.
 Os slots de Sound Clone ficam so como armazenamento. NAO TESTADO NO PEDAL.
 Aplica sobre a imagem descompactada de UI-QUAD-v29-SLOT-v2-BOTOES (precisa do carregador do DSP, patch_slot.py). Troca:
-  MCU  27 tabelas por categoria, o teste de categoria, o ponteiro da leitura USB e 8 pontos do envio do preset (patch/vfx/vfx.c);
+  MCU  27 tabelas por categoria, o teste de categoria, os ponteiros de leitura de SysEx (USB e Bluetooth) e 8 pontos do envio do preset (patch/vfx/vfx.c);
   DSP  um desvio por nucleo na fabrica de modulos: indice 0x1000 + slot de qualquer categoria vai ao carregador de containers.
 uso: python -I patch/patch_vfx_spec.py <image.bin base> <image.bin saida> <image.bin original V1.7.0> <pasta de trabalho>      (usa zig: $ZIG ou o do PATH)"""
 import hashlib, os, shutil, struct, subprocess, sys
@@ -13,7 +13,9 @@ TAB, NT = 0x80E91E24, 29                                    # 29 tabelas de 18 f
 CATS = (0, 1, 2, 3, 8, 9, 10, 11)
 INI, FIM = 0x364000, 0x36D000                               # meio vazio do QR B; a v31 (sem carregador) usa ate 0x363F2B
 VELHO = (0x360800, 0x362000)                                # patch_slot_botoes.py, substituido por vfx.c
-USB_LIT, USB_FAB = 0x24288, 0x6B8D                          # literal com a funcao que entrega um SysEx
+# por canal: literal com a funcao que entrega um SysEx, funcao de fabrica, literal e funcao do envio (registradas juntas), funcao nova
+CANAIS = [(0x2429C, 0x34A6B, 0x24298, 0x34AC1, 'vfx_usb_le'),       # USB, registrado por 0x34C68
+          (0x24288, 0x6B8D, 0x24284, 0x6BD3, 'vfx_bt_le')]          # Bluetooth (esp32\\bluetooth.c), por 0x25C98
 CATEG = 0x80E20512                                          # mov r0, r4; bl b16_categoria; ...
 VEN, VEN_FIM = 0x275A8, 0x275EC                             # textos de tres avisos de depuracao (a funcao que os recebe so retorna)
 run = lambda a: a + 0x1C                                    # ITCM -> posicao na imagem
@@ -68,7 +70,7 @@ def main():
     w = lambda d, a: struct.unpack_from('<I', d, a - B)[0]
     fab = [[w(orig if c == 16 else antes, TAB + 72 * t + 4 * c) for c in range(18)] for t in range(NT)]
     assert all(w(antes, TAB + 72 * t + 4 * c) == w(orig, TAB + 72 * t + 4 * c) for t in range(NT) for c in range(18) if c != 16), 'tabela de categoria alterada'
-    for a, n in ((0x105A0, 16), (0x3ACE4, 16), (0x3AB3C, 16), (0x34824, 42), (0x273FC, 16), (0x734, 16), (0x792, 16), (0x10328, 16), (0x10388, 4), (0x6B8C, 16), (0x6BD2, 8), (0x27A50, 16)):
+    for a, n in ((0x105A0, 16), (0x3ACE4, 16), (0x3AB3C, 16), (0x34824, 42), (0x273FC, 16), (0x734, 16), (0x792, 16), (0x10328, 16), (0x10388, 4), (0x6B8C, 16), (0x6BD2, 8), (0x34A6A, 86), (0x34AC0, 50), (0x2422C, 60), (0x27A50, 16)):
         assert antes[run(a):run(a) + n] == orig[run(a):run(a) + n], 'rotina de fabrica alterada %#x' % a
     q = contagens(antes)
     arr = lambda nome, f, tipo: 'static const %s %s[18] = { %s };\n' % (tipo, nome, ', '.join(str(f(c)) for c in range(18)))
@@ -99,7 +101,9 @@ def main():
             f = struct.unpack_from('<I', img, sim['NOVA_%d' % c] - B + 4 * t)[0]
             if f: troca(TAB + 72 * t + 4 * c - B, None, struct.pack('<I', f))
     troca(CATEG + 2 - B, None, bl(CATEG + 2, sim['vfx_tem_chave'] & ~1))
-    troca(USB_LIT, struct.pack('<I', USB_FAB), struct.pack('<I', sim['vfx_usb_le'] | 1))
+    for lit, fab_le, lit_envia, envia, nome in CANAIS:
+        assert struct.unpack_from('<I', antes, lit_envia)[0] == envia, 'par leitura/envio inesperado: ' + nome
+        troca(lit, struct.pack('<I', fab_le), struct.pack('<I', sim[nome] | 1))
     assert orig[run(0x80):run(0x80)] == b'' and antes[run(VEN):run(VEN) + 12] == b'Send IR file'
     img[run(VEN):run(VEN_FIM)] = bytes(VEN_FIM - VEN); pode.append((run(VEN), run(VEN_FIM))); v = VEN
     for a in AVISOS: troca(run(a) + 2, bl(a + 2, 0x4298), b'\xaf\xf3\x00\x80')          # nop.w

@@ -2,7 +2,7 @@
  * - Cada container instalado aparece no bloco dele (DYN, FREQ, WAH, DRV, EQ, MOD, DLY, RVB), num grupo "VFX" depois dos de fabrica.
  *   O firmware consulta tudo por tabelas com uma funcao por categoria; a parte de baixo deste arquivo fica no lugar delas.
  * - Os 30 slots de Sound Clone sao so o armazenamento. O preset guarda categoria + id_mod(identificador), nunca o slot.
- * - Comandos 0x1000, 0x1001 e 0x1003 (spec/08-transport.md) por USB, ao lado do protocolo da Hotone.
+ * - Comandos 0x1000, 0x1001 e 0x1003 (spec/08-transport.md) por USB e por Bluetooth, ao lado do protocolo da Hotone.
  * Nada aqui foi executado num pedal. */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #include "fabrica.h"                    /* FAB[29][18], NGRUPOS[18], NTOTAL[18]: gerado pelo patch a partir da imagem original */
@@ -15,8 +15,9 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define SOLTA   ((void (*)(void *))0x793)
 #define ONDE    ((int (*)(int, u32, int *, int *))0x10329)
 #define MAPA    (*(const u32 *)0x10388)
-#define USB_LE  ((int (*)(u8 *, int))0x6B8D)
-#define USB_MANDA ((int (*)(const u8 *, int))0x6BD3)
+enum { USB, BT };                                           /* os dois receptores rodam em sequencia, no mesmo laco */
+#define LE_SYSEX(canal, b, max) ((int (*)(u8 *, int))((canal) == USB ? 0x34A6B : 0x6B8D))(b, max)
+#define MANDA(canal, b, n)      ((int (*)(const u8 *, int))((canal) == USB ? 0x34AC1 : 0x6BD3))(b, n)
 
 enum { SLOTS = 30, REG = 8864, CAB = 24, CLO = 0x88, INI = CAB + CLO, MAXC = 8704 };
 #define TARGET  "ampero2-stage\0\0\0"
@@ -411,8 +412,8 @@ static u32 rx32[(8 + REG + 3) / 4];
 static u32 tx32[400] __attribute__((section(".bss2")));
 #define rx ((u8 *)rx32)
 #define tx ((u8 *)tx32)
-static struct { u32 total, tem; u8 seq, crc; } ent;
-static struct { u32 total, vai; u8 seq, idx, confirma, seq_confirma; } sai;
+static struct { u32 total, tem; u8 seq, crc, canal; } ent;
+static struct { u32 total, vai; u8 seq, idx, confirma, seq_confirma, canal; } sai;     /* a resposta volta pelo canal do pedido */
 
 static u8 crc8(u8 c, const u8 *p, u32 n) { int k; while (n--) { c ^= *p++; for (k = 0; k < 8; k++) c = c & 0x80 ? c << 1 ^ 0x31 : c << 1; } return c; }
 static int quadro(u8 *f, u32 total, u32 off, u8 seq, u8 idx, const u8 *d, int n)
@@ -426,15 +427,16 @@ static int quadro(u8 *f, u32 total, u32 off, u8 seq, u8 idx, const u8 *d, int n)
     f[2] = crc8(0, f + 3, 8 + 2 * n) & 0x7F;
     return 12 + 2 * n;
 }
-/* manda o que der; o que a fila do USB nao aceitar fica para a proxima volta do laco */
-static void bombeia(void)
+/* manda o que der; o que a fila do canal nao aceitar fica para a proxima volta do laco */
+static void bombeia(int canal)
 {
     u8 f[256];
     u32 n;
-    if (sai.confirma) { if (USB_MANDA(f, quadro(f, 0, 0, sai.seq_confirma, 0, f, 0)) <= 0) return; sai.confirma = 0; }
+    if (canal != sai.canal) return;
+    if (sai.confirma) { if (MANDA(canal, f, quadro(f, 0, 0, sai.seq_confirma, 0, f, 0)) <= 0) return; sai.confirma = 0; }
     while (sai.vai < sai.total) {
         n = sai.total - sai.vai; if (n > PEDACO) n = PEDACO;
-        if (USB_MANDA(f, quadro(f, sai.total, sai.vai, sai.seq, sai.idx, tx + sai.vai, n)) <= 0) return;
+        if (MANDA(canal, f, quadro(f, sai.total, sai.vai, sai.seq, sai.idx, tx + sai.vai, n)) <= 0) return;
         sai.vai += n; sai.idx++;
     }
 }
@@ -574,12 +576,13 @@ static void mensagem(u32 total)
     else if (cmd == 0x1001 && m[4] == 3) consulta_cmd(m, n);
     else if (cmd == 0x1003 && m[4] == 3) info_cmd();
 }
-static void recebe(const u8 *f, int n)
+static void recebe(const u8 *f, int n, int canal)
 {
     u32 total = f[3] | f[4] << 7 | f[5] << 14, off = f[6] | f[7] << 7 | f[8] << 14;
     int i, d = (n - 12) / 2;
-    if (!total || off == 0) ent.tem = 0, ent.total = total, ent.seq = f[9], ent.crc = 0;
-    if (!total || total != ent.total || f[9] != ent.seq || off != ent.tem || off + d > total) return;
+    if (!total && canal != ent.canal) return;              /* confirmacao de um canal nao interrompe a transferencia do outro */
+    if (!total || off == 0) ent.tem = 0, ent.total = total, ent.seq = f[9], ent.crc = 0, ent.canal = canal;
+    if (!total || canal != ent.canal || total != ent.total || f[9] != ent.seq || off != ent.tem || off + d > total) return;
     for (i = 0; i < d; i++) {
         u8 b = f[11 + 2 * i] << 4 | (f[12 + 2 * i] & 15); u32 p = MSG + ent.tem;
         if (ent.tem >= 4) ent.crc = crc8(ent.crc, &b, 1);
@@ -588,19 +591,21 @@ static void recebe(const u8 *f, int n)
     }
     if (ent.tem < total) return;
     ent.total = ent.tem = 0;
-    sai.confirma = 1; sai.seq_confirma = f[9]; sai.total = 0;
+    sai.confirma = 1; sai.seq_confirma = f[9]; sai.total = 0; sai.canal = canal;
     mensagem(total);
 }
-/* no lugar da funcao que entrega ao receptor da Hotone um SysEx por vez: os quadros F0 7F bem formados ficam aqui */
-__attribute__((used, section(".manter"))) int vfx_usb_le(u8 *b, int max)
+/* no lugar das funcoes (uma por canal) que entregam ao receptor da Hotone um SysEx por vez: os quadros F0 7F bem formados ficam aqui */
+static int le_sysex(u8 *b, int max, int canal)
 {
     int n, volta;
-    bombeia();
+    bombeia(canal);
     for (volta = 0; volta < 100; volta++) {
-        n = USB_LE(b, max);
+        n = LE_SYSEX(canal, b, max);
         if (n < 12 || n & 1 || b[0] != 0xF0 || b[1] != 0x7F || b[n - 1] != 0xF7 || (crc8(0, b + 3, n - 4) & 0x7F) != b[2]) return n;
-        recebe(b, n);
-        bombeia();
+        recebe(b, n, canal);
+        bombeia(canal);
     }
     return 0;
 }
+__attribute__((used, section(".manter"))) int vfx_usb_le(u8 *b, int max) { return le_sysex(b, max, USB); }
+__attribute__((used, section(".manter"))) int vfx_bt_le(u8 *b, int max) { return le_sysex(b, max, BT); }
