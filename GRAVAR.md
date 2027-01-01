@@ -16,7 +16,9 @@ Get-FileHash saida.bin
 
 Para `UI-QUAD-v29-SLOT-v2-BOTOES`, o resultado tem de ser `E7B60C740AB714649FECC5640BCB888D6E0CD60EE0D6BC8A46B5AD350F40E853`. Se for outro, não grave.
 
-`UI-QUAD-v29-SLOT-v2-VFX` **nunca foi gravado num pedal**. O gerador tem de imprimir, para a imagem descompactada, o sha256 `ceb07a9e0b3140782de7fd649e2b7ba32421084eb3f93eb9e77ef1cb3de2a832`.
+`UI-QUAD-v29-SLOT-v2-VFX-USB-BT` **nunca foi gravado num pedal**. O gerador tem de imprimir, para a imagem descompactada, o sha256 `ee8463f7260c6cd4276e47c5717e52f75459064b4c190d979ac9e28a15e5adab`.
+
+Não use o `UI-QUAD-v29-SLOT-v2-VFX`, sem `USB-BT` no nome, para instalar efeitos por USB: ele só responde por Bluetooth.
 
 ## Gravar
 
@@ -33,12 +35,12 @@ Para `UI-QUAD-v29-SLOT-v2-BOTOES`, o resultado tem de ser `E7B60C740AB714649FECC
 - Cabem até dois blocos Sound Clone por preset.
 - Não passe o Feedback dos delays de 70: perto de 100, os ecos podem crescer.
 
-## Primeiro teste do `UI-QUAD-v29-SLOT-v2-VFX`
+## Primeiro teste do `UI-QUAD-v29-SLOT-v2-VFX-USB-BT`
 
 Com o volume baixo, parando no primeiro problema:
 
 1. O pedal liga, os presets de fábrica tocam, e os `.clo` já instalados continuam nos presets que os usam.
-2. `vfx-sdk install --target ampero2-stage --list` mostra os 30 slots.
+2. `vfx-sdk install --target ampero2-stage --list` mostra os 30 slots, com o pedal ligado por USB.
 3. Instale um efeito simples (modelo `gain`) num slot vazio. Ele aparece em FREQ, grupo "VFX", e não em Clone.
 4. Use-o num preset vazio, mexa no botão, salve, troque de preset e religue.
 5. Repita com `tremolo` e `delay`; depois vários efeitos no mesmo preset, anotando a carga que a tela mostra.

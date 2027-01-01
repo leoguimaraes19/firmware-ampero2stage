@@ -528,7 +528,7 @@ Nothing in this section was run on a device. Base: UI-QUAD-v29-SLOT-v2-BOTOES, w
 | Presets store an identifier | category of the block and `type byte << 24 \| 0x800000 \| (id * 2654435761 >> 9)`; factory IDs never set bit 23 | `emulator` |
 | Missing effect | shown as "VFX not found" with no knobs; the preset keeps its identifier; the DSP gets an empty container, refuses it and passes the sound | `emulator` |
 | DSP | module index 0x1000 + slot, with the real category. Core 1 SW 0x8F0263 and core 2 SW 0xA80868 jump to a 24-byte stub that sends such an index to the loader and everything else on | `emulator` |
-| Transport | `0x1000`, `0x1001` (installed and factory effects) and `0x1003`, beside the manufacturer's protocol. `0x1002` is absent: the lists are live | `emulator` |
+| Transport | `0x1000`, `0x1001` (installed and factory effects) and `0x1003`, beside the manufacturer's protocol, over USB (read literal 0x2429C) and Bluetooth (0x24288); the answer goes back on the channel of the request. `0x1002` is absent: the lists are live | `emulator` |
 | Block `amp` | refused with status 6 | `emulator` |
 
 Found on the way:
