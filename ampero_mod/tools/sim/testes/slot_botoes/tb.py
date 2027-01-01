@@ -1,0 +1,13 @@
+exec(open(__import__('sys').argv[1]+'/cab.py').read())
+e=novo(T/'cad.snap'); an(e,.3); tx=liga_tx(e)
+q(e,100,452,1); ks(1,1); q(e,460,400,1); ks(1,1); q(e,600,400,1); ks(2,1,5); a=V(); print(a)
+q(e,724,36,2.2); q(e,647,110,2.5); f('s0'); q(e,720,36,3); print('tela',u8(e,0x200047F1)); f('s1')
+if u8(e,0x200047F1)==3: b(e,7,2)
+q(e,770,250,2.5); f('s2'); ck('outro patch',bloco(e,9)[1]!=0xf000000,bloco(e,9)[:2]); tx.clear(); q(e,30,250,2.5); f('s3'); ck('volta com os valores salvos',V()==a,V())
+print([(hex(c),len(m)) for c,m in tx][:12]); alvo=struct.pack('<8f',*a[:8]); ck('os 8 valores vao na mensagem do patch',any(alvo in m for c,m in tx)); ck('arquivo do slot vai ao DSP',any(c==0x30010015 for c,m in tx))
+fl=bytes(e.flash.data); an(e,.5); e=novo(); e.flash.data[:]=fl; e.uc.mem_write(0x60000000,fl); 
+import time; t=time.time()
+while not e.in_app_loop and time.time()-t<60: e.step(300_000)
+an(e,4); ck('apos religar',V()==a and bloco(e,9)[1]==0xf000000,V()); b(e,7,2.2)
+if u8(e,0x200047F1)!=3: b(e,7,2)
+q(e,403,259,1.5); f('s4'); fim('FB')

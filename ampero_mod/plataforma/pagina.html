@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plataforma de efeitos do Ampero II</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --txt:#1d1c1a; --fraco:#66625b; --linha:#dedad2; --cor:#0d6b63; --erro:#a4261d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161614; --card:#1f1f1c; --txt:#ecebe6; --fraco:#a5a199; --linha:#34332f; --cor:#4fbfb2; --erro:#ff8a7f; } }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { margin:0 0 4px; font-size:25px; } h2 { font-size:17px; margin:0 0 12px; } p.sub { margin:0 0 20px; color:var(--fraco); }
+  section { background:var(--card); border:1px solid var(--linha); border-radius:10px; padding:16px; margin-bottom:16px; }
+  input, select, textarea, button { font:inherit; color:var(--txt); background:var(--bg); border:1px solid var(--linha); border-radius:7px; padding:6px 9px; }
+  textarea { width:100%; box-sizing:border-box; height:320px; font:12px/1.45 ui-monospace, Consolas, monospace; white-space:pre; }
+  button { background:var(--cor); color:var(--card); border:0; cursor:pointer; padding:7px 15px; }
+  button.fino { background:transparent; color:var(--cor); border:1px solid var(--linha); }
+  button:disabled { opacity:.45; cursor:default; }
+  .linha { display:flex; flex-wrap:wrap; gap:8px; align-items:end; margin:8px 0; }
+  label { display:flex; flex-direction:column; gap:3px; font-size:13px; color:var(--fraco); }
+  table { border-collapse:collapse; width:100%; margin:8px 0; } td, th { text-align:left; padding:4px 8px; border-bottom:1px solid var(--linha); }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; font-size:12px; color:var(--fraco); }
+  code { overflow-wrap:anywhere; } .erro { color:var(--erro); font-weight:600; white-space:pre-wrap; } small { color:var(--fraco); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plataforma de efeitos</h1>
+  <p class="sub">Ampero II Stage V1.7.0, sobre a DIVISAO-v6. Esta página não acessa o pedal: a gravação é feita por você, no editor.</p>
+
+  <section>
+    <h2>1. Criar ou editar um efeito</h2>
+    <div class="linha">
+      <label>Biblioteca<select id="lib"></select></label>
+      <label>Nome do arquivo (não aparece no pedal)<input id="nomearq" maxlength="32"></label>
+      <button id="salvar">Salvar</button>
+      <button id="conferir" class="fino">Testar no computador</button>
+      <label class="fino">Importar .c<input type="file" id="importar" accept=".c"></label>
+    </div>
+    <textarea id="codigo" spellcheck="false" aria-label="Código do efeito"></textarea>
+    <small>"meu/" são seus efeitos; "exemplo/" são modelos para copiar. O código roda neste computador: só use código em que você confia.</small>
+    <div id="infoef"></div>
+  </section>
+
+  <section>
+    <h2>2. Escolher o que substituir</h2>
+    <div class="linha">
+      <label>Nome que aparece na pedaleira<input id="nome" maxlength="22" placeholder="ex.: Meu Reverb"></label>
+      <small id="contador"></small>
+    </div>
+    <div class="linha">
+      <label>Categoria<select id="cat"></select></label>
+      <label>Efeito de fábrica a substituir<select id="alvo"></select></label>
+    </div>
+    <div class="linha" id="rotulos"></div>
+    <datalist id="listarotulos"></datalist>
+    <button id="add" disabled>Adicionar ou atualizar no projeto</button> <span id="aviso" class="erro"></span>
+    <p><small>Só é possível substituir um efeito que já existe; ainda não dá para criar uma posição nova no menu.</small></p>
+  </section>
+
+  <section>
+    <h2>3. Projeto e arquivo para gravar</h2>
+    <table id="proj"></table>
+    <button id="gerar" disabled>Testar e gerar o firmware</button>
+    <p><small>O arquivo leva todos os efeitos desta lista, e só eles. O que estiver no pedal e fora da lista volta ao original.</small></p>
+    <div id="res"></div>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script>
+const TOKEN = '__TOKEN__', $ = id => document.getElementById(id);
+const el = (tag, texto, classe) => { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; };
+let dados, info = null, projeto = [], conferido = '';
+
+async function api(rota, corpo) {
+  const r = await fetch(rota, corpo && { method: 'POST', headers: { 'X-Token': TOKEN }, body: JSON.stringify(corpo) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.erro);
+  return j;
+}
+const opcoes = (sel, lista) => sel.replaceChildren(...lista.map(([v, t]) => { const o = el('option', t); o.value = v; return o; }));
+const atualizarLib = lista => opcoes($('lib'), lista.map(x => [x, x]));
+const categoria = () => dados.categorias.find(c => c.cat === +$('cat').value);
+const alvo = () => categoria().efeitos.find(e => e.indice === +$('alvo').value);
+
+async function abrir() {
+  const ref = $('lib').value;
+  $('codigo').value = (await api('/codigo?efeito=' + encodeURIComponent(ref))).codigo;
+  $('nomearq').value = ref.split('/')[1].slice(0, -2) + (ref.startsWith('exemplo') ? '_meu' : '');
+  info = null; conferido = ''; $('infoef').replaceChildren(); montarAlvos();
+}
+
+async function conferir() {
+  const ref = $('lib').value, caixa = $('infoef');
+  caixa.replaceChildren(el('p', 'Testando…'));
+  $('conferir').disabled = true;
+  try {
+    info = await api('/conferir', { efeito: ref }); conferido = ref;
+    const t = el('table');
+    t.append(...[['Parâmetro', 'Faixa', 'Padrão'], ...info.params.map(p => [p.name, p.min + ' a ' + p.max, p.def])].map(l => {
+      const tr = el('tr'); l.forEach(c => tr.append(el('td', c))); return tr; }));
+    caixa.replaceChildren(el('p', info.name + ': passou nas regras. Memória: ' + info.buffer + ' bytes.'), t);
+  } catch (e) { info = null; caixa.replaceChildren(el('p', e.message, 'erro')); }
+  $('conferir').disabled = false;
+  montarAlvos();
+}
+
+function montarAlvos() {
+  const n = info ? info.params.length : 0, antes = $('alvo').value;
+  const escrito = $('nome').value.trim();
+  const lista = categoria().efeitos.filter(e => e.botoes.length >= n && (!escrito || escrito === e.nome || escrito.length <= e.letras))
+    .sort((x, y) => x.botoes.length - y.botoes.length);
+  opcoes($('alvo'), lista.map(e => [e.indice, e.nome + ' (' + e.botoes.length + ' botões, ' + (e.letras ? 'nome até ' + e.letras + ' letras' : 'nome fixo') + ')']));
+  if (lista.some(e => String(e.indice) === antes)) $('alvo').value = antes;
+  montarCampos();
+}
+
+function montarCampos() {
+  const a = alvo(), r = $('rotulos');
+  r.replaceChildren();
+  $('add').disabled = !(info && a);
+  $('aviso').textContent = '';
+  const escrito = $('nome').value.trim(), maior = Math.max(...categoria().efeitos.map(e => e.letras));
+  $('contador').textContent = !a ? 'Nenhum efeito desta categoria comporta esse nome; o máximo é ' + maior + ' letras.'
+    : escrito ? escrito.length + ' letras. A lista abaixo mostra onde o nome cabe.' : 'Em branco, fica o nome de fábrica. Sem acentos, até ' + maior + ' letras nesta categoria.';
+  if (!a) return;
+  if (!info) { r.append(el('small', 'Teste o efeito no passo 1 para definir os botões.')); return; }
+  info.params.forEach((p, i) => {
+    const l = el('label', 'Botão ' + (i + 1) + ': ' + p.name), c = el('input');
+    c.setAttribute('list', 'listarotulos');
+    const parecido = { Wave: 'Shape', Level: 'Volume', Speed: 'Rate', Time: 'Time L' }[p.name];
+    c.value = dados.rotulos.includes(p.name) ? p.name : dados.rotulos.includes(parecido) ? parecido : a.botoes[i];
+    l.append(c);
+    if (!dados.rotulos.includes(p.name)) l.append(el('small', 'O pedal não tem o texto "' + p.name + '"; confira a escolha.'));
+    r.append(l);
+  });
+  if (a.botoes.length > info.params.length)
+    r.append(el('small', 'Ficam sem função: ' + a.botoes.slice(info.params.length).join(', ') + '. Deixe como estão no pedal (Sync desligado).'));
+}
+
+function desenharProjeto() {
+  const t = $('proj');
+  t.replaceChildren();
+  projeto.forEach((x, i) => {
+    const c = dados.categorias.find(c => c.cat === x.categoria), a = c.efeitos.find(e => e.indice === x.indice);
+    const tr = el('tr'), b = el('button', 'Tirar', 'fino');
+    b.onclick = () => { projeto.splice(i, 1); guardar(); };
+    [x.efeito, c.nome, 'no lugar de ' + a.nome].forEach(v => tr.append(el('td', v)));
+    const tn = el('td'), l = el('label', 'Nome no pedal'), n = el('input');
+    n.value = x.nome; n.maxLength = a.letras || a.nome.length; n.disabled = !a.letras;
+    n.oninput = () => {
+      const v = n.value.trim();
+      if (/[^ -~]/.test(v)) { n.setCustomValidity('Sem acentos nem símbolos especiais.'); n.reportValidity(); return; }
+      n.setCustomValidity(''); x.nome = v || a.nome; api('/projeto', { itens: projeto });
+      $('res').replaceChildren(el('p', 'Projeto alterado: gere o firmware de novo para o nome valer.'));
+    };
+    l.append(n, el('small', a.letras ? 'até ' + a.letras + ' letras' : 'nome fixo')); tn.append(l); tr.append(tn);
+    const td = el('td'); td.append(b); tr.append(td); t.append(tr);
+  });
+  if (!projeto.length) t.append(el('caption', 'Nenhum efeito no projeto.'));
+  $('gerar').disabled = !projeto.length;
+}
+async function guardar() { desenharProjeto(); await api('/projeto', { itens: projeto }); }
+
+function mostrar(j) {
+  $('log').textContent = j.log.join('\n'); $('log').scrollTop = $('log').scrollHeight;
+  $('gerar').disabled = j.rodando || !projeto.length;
+  const r = $('res'); r.replaceChildren();
+  if (j.rodando) r.append(el('p', 'Trabalhando… o simulador leva alguns minutos por efeito.'));
+  if (j.erro) r.append(el('p', 'Não gerado: ' + j.erro, 'erro'));
+  const x = j.resultado;
+  if (!x) return;
+  r.append(el('strong', 'Gerado. Passou no simulador; ainda não foi testado no pedal.'));
+  x.efeitos.forEach(f => {
+    r.append(el('h2', f.nome + ' — ' + f.categoria + ', no lugar de ' + f.substitui));
+    const t = el('table');
+    [['Botão na tela', 'No efeito', 'Faixa'], ...f.botoes.map(b => [b.tela, b.efeito, b.faixa])].forEach(l => {
+      const tr = el('tr'); l.forEach(c => tr.append(el('td', c))); t.append(tr); });
+    r.append(t);
+    if (f.cedido) r.append(el('p', 'Atenção: o drive ' + f.cedido + ' cedeu espaço e passa a soar como outro drive.'));
+    if (f.cat !== 11) r.append(el('p', 'Trocar nome e botões em ' + f.categoria + ' ainda não foi confirmado no pedal.'));
+  });
+  r.append(el('p', 'Arquivo:'), el('code', x.arquivo), el('p', 'SHA-256:'), el('code', x.sha256),
+    el('p', 'Antes de gravar: backup dos presets, volume baixo e o firmware original à mão. Não há recuperação confirmada se o pedal não ligar.'));
+}
+async function acompanhar() {
+  const j = await api('/estado');
+  if (j.rodando || j.resultado || j.erro) mostrar(j);
+  if (j.rodando) setTimeout(acompanhar, 2000);
+}
+
+$('lib').onchange = abrir;
+$('cat').onchange = montarAlvos;
+$('alvo').onchange = montarCampos;
+$('nome').oninput = montarAlvos;
+$('codigo').oninput = () => { info = null; $('infoef').replaceChildren(el('small', 'Salve e teste de novo.')); montarCampos(); };
+$('conferir').onclick = conferir;
+$('importar').onchange = async () => {
+  const f = $('importar').files[0]; if (!f) return;
+  $('codigo').value = await f.text(); $('nomearq').value = f.name.replace(/\.c$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 32);
+  $('codigo').oninput();
+};
+$('salvar').onclick = async () => {
+  try {
+    const j = await api('/salvar', { nome: $('nomearq').value, codigo: $('codigo').value });
+    atualizarLib(j.biblioteca); $('lib').value = j.efeito;
+    await conferir();
+  } catch (e) { $('infoef').replaceChildren(el('p', e.message, 'erro')); }
+};
+$('add').onclick = () => {
+  const a = alvo(), rot = [...$('rotulos').querySelectorAll('input')].map(c => c.value);
+  const ruim = rot.find((r, i) => r !== a.botoes[i] && !dados.rotulos.includes(r));
+  const escrito = $('nome').value.trim();
+  if (/[^ -~]/.test(escrito)) return $('aviso').textContent = 'O nome não pode ter acentos nem símbolos especiais.';
+  if (ruim !== undefined) return $('aviso').textContent = 'O pedal não tem o texto "' + ruim + '". Escolha um da lista (apague o campo para vê-la).';
+  const item = { efeito: conferido, categoria: +$('cat').value, indice: a.indice, nome: escrito || a.nome, rotulos: rot };
+  projeto = projeto.filter(x => !(x.categoria === item.categoria && x.indice === item.indice));
+  projeto.push(item); guardar();
+};
+$('gerar').onclick = async () => {
+  $('gerar').disabled = true;
+  try { await api('/gerar', { itens: projeto }); acompanhar(); }
+  catch (e) { mostrar({ log: [], erro: e.message }); }
+};
+
+(async () => {
+  dados = await api('/dados');
+  projeto = dados.projeto;
+  atualizarLib(dados.biblioteca);
+  opcoes($('cat'), dados.categorias.map(c => [c.cat, c.nome]));
+  opcoes($('listarotulos'), dados.rotulos.map(r => [r, r]));
+  desenharProjeto();
+  await abrir();
+  acompanhar();
+})();
+</script>
+</body>
+</html>

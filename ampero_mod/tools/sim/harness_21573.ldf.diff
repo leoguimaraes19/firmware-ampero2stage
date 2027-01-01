@@ -1,0 +1,42 @@
+--- a
++++ b
+@@ -72,0 +73,7 @@
++/* ampero_mod: copia do LDF padrao do CCES 3.1.0, com o programa de teste so onde o firmware V1.7.0 e o carregador nao usam:
++** L1 0x25E000.., 0x2D2000.., 0x30A000..; L2 0x20000000..0x2000FFFF (pilha e heap aqui); DDR 0x80FA0000..0x80FFFFFF e 0x8A000000..0x8BFFFFFF.
++** Os testes ainda usam por conta propria 0x84000000 (memoria dos modulos), 0x86000000 (capturas) e 0x87000000 (arquivos). */
++#define CORE1
++#define USE_L2_STACK
++#define USE_L2_HEAP
++#define USE_SDRAM      /* capturas longas nao cabem na L1 deste chip */
+@@ -364 +371 @@
+-  mem_block0_bw    { TYPE(BW RAM) START(0x00242400) END(0x0025ffff) WIDTH(8)  }
++  mem_block0_bw    { TYPE(BW RAM) START(0x0025e000) END(0x0025ffff) WIDTH(8)  }
+@@ -366 +373 @@
+-  mem_block0_bw    { TYPE(BW RAM) START(0x002403f0) END(0x0025ffff) WIDTH(8)  }
++  mem_block0_bw    { TYPE(BW RAM) START(0x0025e000) END(0x0025ffff) WIDTH(8)  }
+@@ -377 +384 @@
+-  mem_block1_bw    { TYPE(BW RAM) WIDTH(8) START(0x002c0000)
++  mem_block1_bw    { TYPE(BW RAM) WIDTH(8) START(0x002d2000)
+@@ -396 +403 @@
+-  mem_block2_bw    { TYPE(BW RAM) WIDTH(8) START(0x00300000)
++  mem_block2_bw    { TYPE(BW RAM) WIDTH(8) START(0x0030a000)
+@@ -452,4 +459,4 @@
+-  mem_L2B1P1_bw    { TYPE(BW RAM) START(0x20000000) END(0x20003fff) WIDTH(8)  }
+-  mem_L2B1P2_bw    { TYPE(BW RAM) START(0x20004000) END(0x20009fff) WIDTH(8)  }
+-  mem_L2B1P3_bw    { TYPE(BW RAM) START(0x2000a000) END(0x2000ffff) WIDTH(8)  }
+-  mem_L2B1toB5_bw  { TYPE(BW RAM) START(0x20010000) END(0x2009ffff) WIDTH(8)  }
++  mem_L2B1P1_bw    { TYPE(BW RAM) START(0x20000000) END(0x20000fff) WIDTH(8)  }
++  mem_L2B1P2_bw    { TYPE(BW RAM) START(0x20001000) END(0x20001fff) WIDTH(8)  }
++  mem_L2B1P3_bw    { TYPE(BW RAM) START(0x20002000) END(0x20002fff) WIDTH(8)  }
++  mem_L2B1toB5_bw  { TYPE(BW RAM) START(0x20003000) END(0x2000ffff) WIDTH(8)  }
+@@ -495,5 +502,5 @@
+-  mem_DMC0_SDRAM_A3 { TYPE(BW RAM) START(0x80600000) END(0x809fffff) WIDTH(8) }
+-  mem_DMC0_SDRAM_A4 { TYPE(BW RAM) START(0x80a00000) END(0x80cfffff) WIDTH(8) }
+-  mem_DMC0_SDRAM_A5 { TYPE(BW RAM) START(0x80d00000) END(0x80ffffff) WIDTH(8) }
+-  mem_DMC0_SDRAM_A6 { TYPE(BW RAM) START(0x81000000) END(0x885fffff) WIDTH(8) }
+-  mem_DMC0_SDRAM_A7 { TYPE(BW RAM) START(0x88600000) END(0x8fffffff) WIDTH(8) }
++  mem_DMC0_SDRAM_A3 { TYPE(BW RAM) START(0x8a000000) END(0x8affffff) WIDTH(8) }
++  mem_DMC0_SDRAM_A4 { TYPE(BW RAM) START(0x80fa0000) END(0x80ffffff) WIDTH(8) }
++  mem_DMC0_SDRAM_A5 { TYPE(BW RAM) START(0x80d00000) END(0x80f9ffff) WIDTH(8) }
++  mem_DMC0_SDRAM_A6 { TYPE(BW RAM) START(0x8b000000) END(0x8bffffff) WIDTH(8) }
++  mem_DMC0_SDRAM_A7 { TYPE(BW RAM) START(0x88600000) END(0x89ffffff) WIDTH(8) }

@@ -1,0 +1,21 @@
+exec(open(__import__('sys').argv[1]+'/cab.py').read())
+V=lambda s=9:bloco(e,s)[2][:12]
+e=novo(T/'cad.snap'); an(e,.3); tx=liga_tx(e); PAD=[35,380,35,0,60,30,2,25,50,60,0,1]
+ck('padroes',V()==PAD,V())
+ks(2,1,3); ck('Time sobe',V()[1]>380,V())
+X=[100,220,340,460,580,700]
+q(e,X[4],452,1); ks(2,1); f('c1'); i=V(); print(i)
+if V()[10]!=1: ks(1,1); print('knob1',V())
+if V()[10]!=1: ks(3,1); print('knob3',V())
+ck('Sync ligado, Time 1/4',V()[10]==1 and V()[1]==4,V()); f('c2')
+q(e,X[1],400,1); ks(2,1,2); ck('figura 1/4T',V()[1]==6,V()); f('c3')
+q(e,X[3],400,1); ks(1,1,2); print(V()); f('c4'); ck('Dly Type mudou',V()[3]!=0,V())
+q(e,X[0],452,1); ks(1,1,3); print(V()); f('c5'); ck('Rev Type mudou',V()[6]!=2,V())
+q(e,X[5],452,1); f('c6'); a=V()
+q(e,724,36,2.2); q(e,647,110,2.5); q(e,720,36,3)
+if u8(e,0x200047F1)==3: b(e,7,2)
+q(e,770,250,2.5); ck('outro preset',bloco(e,9)[1]!=0xf000000); tx.clear(); q(e,30,250,2.5); ck('volta apos trocar de preset',V()==a,V()); alvo=struct.pack('<12f',*a); ck('12 valores na mensagem ao DSP',any(alvo in m for c,m in tx)); ck('arquivo vai ao DSP',any(c==0x30010015 for c,m in tx))
+fl=bytes(e.flash.data); e=novo(); e.flash.data[:]=fl; e.uc.mem_write(0x60000000,fl)
+import time; t=time.time()
+while not e.in_app_loop and time.time()-t<60: e.step(300_000)
+an(e,4); ck('apos religar',V()==a and bloco(e,9)[1]==0xf000000,V()); fim('FTS')

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Simulação das telas em C</title>
+<style>body{background:#2a2a2c;color:#ddd;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px}
+canvas{border-radius:8px}</style></head><body>
+<script>const CMDS=[];</script>
+<script src="cmds.js"></script>
+<script>
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,Math.min(r,h/2,w/2));}
+for(const lista of CMDS){
+  const cv=document.createElement('canvas');cv.width=800;cv.height=480;document.body.appendChild(cv);const g=cv.getContext('2d');
+  for(const c of lista){
+    if(c[0]==='r'){g.fillStyle=hex(c[6]);rr(g,c[1],c[2],c[3],c[4],c[5]);g.fill()}
+    else if(c[0]==='b'){g.strokeStyle=hex(c[7]);g.lineWidth=c[6];rr(g,c[1]+c[6]/2,c[2]+c[6]/2,c[3]-c[6],c[4]-c[6],c[5]);g.stroke()}
+    else if(c[0]==='l'){g.strokeStyle=hex(c[6]);g.lineWidth=c[5];g.beginPath();g.moveTo(c[1],c[2]);g.lineTo(c[3],c[4]);g.stroke()}
+    else if(c[0]==='d'){g.fillStyle=hex(c[4]);g.beginPath();g.moveTo(c[1],c[2]-c[3]);g.lineTo(c[1]+c[3],c[2]);g.lineTo(c[1],c[2]+c[3]);g.lineTo(c[1]-c[3],c[2]);g.fill()}
+    else if(c[0]==='t'){const[,x,y,w,h,s,px,col,al]=c;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+      g.font=`600 ${px}px "Arial Narrow",Arial,sans-serif`;g.fillStyle=hex(col);g.textBaseline='middle';
+      let t=s;while(t.length>1&&g.measureText(t).width>w)t=t.slice(0,-2)+'…';
+      g.textAlign=['left','center','right'][al];g.fillText(t,[x,x+w/2,x+w][al],y+h/2+1);g.restore()}
+  }
+}
+</script></body></html>

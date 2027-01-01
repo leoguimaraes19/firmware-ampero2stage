@@ -1,0 +1,6 @@
+# Calibrar pedal de expressao (tela 8) e busca Bluetooth (tela 21) - V1.7.0
+Codigo nosso: `patch/ui/pedal_calibra.c`. Visto so no emulador, com leitura do pedal e aparelhos FALSOS; pedal de expressao e Bluetooth reais nao verificados.
+- Tela 8: tratador `0x80E49B40` (arq 0x58A74, 0x58DC0), atualiza `0x80E0C7A4`, entrada 19. ctx `[0x812681DC]`: +0x2A0 janela, +0x2A8 etapa (0 levantar, 1 pisar, 2 pronto, 3 falhou), +0x2AA EXP (0/1), +0x2AC minimo, +0x2AE maximo, +0x2BD foco. 0x801/0x802 textos (escondidos), 0x810 voltar, 0x811 proximo, 0x812 desenho, 0x813 foco. Falha quando maximo <= minimo. Ao concluir, a fabrica vai para a tela Patch.
+- Tela 21: tratador `0x80E46A3C` (0x53080, 0x53278), atualiza `0x80E06CDC`, entrada 25. ctx `[0x81268598]`: +0x2A0 janela, +0x2A8 pergunta aberta, +0x2AD (0 nada, 1 conectando, 2 conectado), +0x2AF quantos, nomes em +0x2B9+32*i, +0x4A0 refazer lista. 0x820 lista, 0x801 voltar, 0x802 buscar, 0x805/0x812 pergunta, 0x806 sim, 0x807 nao. Estado da linha: `0x80E01306(lista, linha)`. A lixeira na linha conectada e da fabrica (toque em x 711..784).
+- A criacao da tela ja desenha: a pintura nova e posta no WM_INIT_DIALOG e de novo antes da atualiza. A lista vazia sai preta no 1o desenho; por isso nasce escondida.
+- Toques seguidos em "<" saem do Global igual a fabrica.

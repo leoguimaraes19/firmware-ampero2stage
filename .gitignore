@@ -1,0 +1,33 @@
+# firmware e codigo da fabricante, inclusive tudo o que preparar.py extrai: nunca versionar
+*.bin
+*.ldr
+*.hxf
+*.snap
+*.flash
+*.z
+ampero_mod/extraido_v170/
+ampero_mod/dsp/
+ampero2-dsp/dsp/
+ampero_mod/docs/mcu_effects_v170.json
+ampero_mod/docs/categories_v170.json
+# modelos da Analog Devices, gerados a partir do CCES instalado
+*.ldf
+# projetos de terceiros, baixados por preparar.py
+externos/
+_vfx_spec/
+# saidas
+__pycache__/
+*.doj
+*.dxe
+*.elf
+*.o
+*.wav
+ampero2-dsp/probe/out/
+ampero_mod/emulador_*/
+ampero_mod/plataforma/saida/
+ampero_mod/plataforma/reaper/obra/
+ampero_mod/plataforma/reaper/saida/
+ampero_mod/plataforma/reaper/pedal/
+ampero_mod/plataforma/reaper/instancias/
+ampero_mod/obra/
+*.vfx

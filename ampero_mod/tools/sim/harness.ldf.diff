@@ -1,0 +1,23 @@
+--- a
++++ b
+@@ -354 +354 @@
+-  mem_block0_bw    { TYPE(BW RAM) START(0x002403f0) END(0x0026ffff) WIDTH(8)  }
++  mem_block0_bw    { TYPE(BW RAM) START(0x00262000) END(0x0026ffff) WIDTH(8)  }
+@@ -363 +363 @@
+-  mem_block1_bw    { TYPE(BW RAM) WIDTH(8) START(0x002c0000)
++  mem_block1_bw    { TYPE(BW RAM) WIDTH(8) START(0x002d2000)
+@@ -384 +384 @@
+-  mem_block2_bw    { TYPE(BW RAM) WIDTH(8) START(0x00300000)
++  mem_block2_bw    { TYPE(BW RAM) WIDTH(8) START(0x0030a000)
+@@ -446 +446 @@
+-  mem_L2B1P4_bw    { TYPE(BW RAM) START(0x20083000) END(0x20083fff) WIDTH(8)  }
++  mem_L2B1P4_bw    { TYPE(BW RAM) START(0x200b0000) END(0x200b0fff) WIDTH(8)  }
+@@ -450 +450 @@
+-  mem_L2B7B8_bw    { TYPE(BW RAM) START(0x200b0000) END(0x200bdffb) WIDTH(8)  }
++  mem_L2B7B8_bw    { TYPE(BW RAM) START(0x200b1000) END(0x200bdffb) WIDTH(8)  }
+@@ -494 +494 @@
+-  mem_DMC0_SDRAM_A3 { TYPE(BW RAM) START(0x80a00000) END(0x80ffffff) WIDTH(8) }
++  mem_DMC0_SDRAM_A3 { TYPE(BW RAM) START(0x80e00000) END(0x80ffffff) WIDTH(8) }
+@@ -520 +520 @@
+-  #define MY_SDRAM_DATA1_MEM  mem_DMC0_SDRAM_A2
++  #define MY_SDRAM_DATA1_MEM  mem_DMC0_SDRAM_A5

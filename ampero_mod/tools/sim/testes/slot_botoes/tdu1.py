@@ -1,0 +1,15 @@
+exec(open(__import__('sys').argv[1]+'/cab.py').read())
+V=lambda s=9:bloco(e,s)[2][:12]; PAD=[0,500,0,1,375,0,35,30,60,30,30,30]; X=[100,220,340,460,580,700]
+e=novo(T/'cad.snap'); an(e,.3); tx=liga_tx(e); ck('padroes',V()==PAD,V()); f('c0')
+# exemplo do dono: A Digital 1/4, B Tape 1/8D
+ks(3,1); ck('Sync A liga, Time A = 1/4, B intacto',V()==[0,4,1]+PAD[3:],V())
+q(e,X[4],400,1); ks(3,1); ck('Sync B liga, Time B = 1/4, A intacto',V()==[0,4,1,1,4,1]+PAD[6:],V()); f('c1')
+ks(2,1,4); ck('Time B = figura 8 (1/8D)',V()==[0,4,1,1,8,1]+PAD[6:],V()); f('c2')
+a=V(); alvo=struct.pack('<12f',*a)
+q(e,724,36,2.2); q(e,647,110,2.5); q(e,720,36,3)
+if u8(e,0x200047F1)==3: b(e,7,2)
+q(e,770,250,2.5); ck('outro preset',bloco(e,9)[1]!=0xf000000); tx.clear(); q(e,30,250,2.5); ck('volta apos trocar de preset',V()==a,V()); ck('12 valores na mensagem ao DSP',any(alvo in m for c,m in tx)); ck('arquivo vai ao DSP',any(c==0x30010015 for c,m in tx))
+fl=bytes(e.flash.data); e=novo(); e.flash.data[:]=fl; e.uc.mem_write(0x60000000,fl)
+import time; t=time.time()
+while not e.in_app_loop and time.time()-t<60: e.step(300_000)
+an(e,4); ck('apos religar',V()==a and bloco(e,9)[1]==0xf000000,V()); fim('FD1')

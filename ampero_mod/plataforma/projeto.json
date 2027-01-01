@@ -1,0 +1,35 @@
+{
+ "itens": [
+  {
+   "efeito": "meu/B1gSky.c",
+   "categoria": 11,
+   "indice": 12,
+   "nome": "B1gSky",
+   "rotulos": [
+    "Mix",
+    "Pre Delay",
+    "Decay",
+    "Type",
+    "Tone",
+    "Mod",
+    "Trail"
+   ]
+  },
+  {
+   "efeito": "meu/delay6.c",
+   "categoria": 10,
+   "indice": 17,
+   "nome": "T1meL1ne",
+   "rotulos": [
+    "Mix",
+    "Time",
+    "Feedback",
+    "Type",
+    "Mod",
+    "Tone",
+    "Sync",
+    "Trail"
+   ]
+  }
+ ]
+}
