@@ -1,8 +1,8 @@
-# vfx-firmware-ampero2stomp
+# firmware-ampero2stage
 
 Ferramentas para analisar, modificar e simular o firmware **V1.7.0 da Hotone Ampero II Stage**, com suporte a efeitos VFX carregados por arquivo `.clo`, sem regravar o firmware a cada efeito.
 
-> **Modelo:** o nome do repositório diz "stomp", mas tudo aqui foi feito e testado na Ampero II **Stage**. Não use na Ampero II Stomp nem em outra versão de firmware: os endereços só valem para a V1.7.0 da Stage.
+> **Modelo:** tudo aqui foi feito e testado na Ampero II **Stage**. Não use na Ampero II Stomp nem em outra versão de firmware: os endereços só valem para a V1.7.0 da Stage.
 
 > **Risco:** gravar firmware modificado pode inutilizar o pedal. A recuperação (MODE + 6 + 7 ao ligar, com USB) funcionou com o pedal em bom estado; **nunca foi testada com um firmware que não liga**.
 
