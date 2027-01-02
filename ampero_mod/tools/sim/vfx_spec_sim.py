@@ -90,11 +90,11 @@ def estado(link, slot, raw):
 
 
 docs = [vfxfile.load(open(a, 'rb').read()) for a in ARGS[3:]]
-ef = [vfxfile.select(d, 'ampero2-stage', 1) for d in docs]
+ef = [vfxfile.select(d, 'ampero-sharc', 1) for d in docs]
 flash = bytearray(b'\xff' * FS_SIZE); p = P(NOVO, flash); link = upload.Link(p, timeout=3)
 
 print('\n-- transporte'); i = link.info()
-ver('0x1003: alvo, ABI, 30 slots de 8704 bytes, vazios', (i['target'], i['abi'], len(i['slots'])) == ('ampero2-stage', 1, 30) and all(s['empty'] and s['max_bytes'] == 8704 for s in i['slots']))
+ver('0x1003: alvo, ABI, 30 slots de 8704 bytes, vazios', (i['target'], i['abi'], len(i['slots'])) == ('ampero-sharc', 1, 30) and all(s['empty'] and s['max_bytes'] == 8704 for s in i['slots']))
 for n, (d, (m, raw)) in enumerate(zip(docs, ef), 1): upload.install(link, d, n, say=lambda *_: None)
 i = link.info()
 ver('0x1000: %d efeitos gravados e listados com bloco, ID e nome' % len(ef), all((s['block'], int(s['id'], 16), s['name']) == (m['block'], int(m['id'], 16), m['name']) for s, (m, _) in zip(i['slots'], ef)) and all(s['empty'] for s in i['slots'][len(ef):]))
@@ -114,7 +114,7 @@ qs = transport.packetize(transport.write_request(30, r0), 99)
 for q in qs[:5] + qs[6:]: p.send(q)
 ver('pedaco perdido: sem confirmacao, nada gravado', not p.poll() and bytes(flash) == antes)
 for q in qs[:7]: p.send(q)
-ver('transferencia abandonada nao atrapalha a seguinte', link.info()['target'] == 'ampero2-stage')
+ver('transferencia abandonada nao atrapalha a seguinte', link.info()['target'] == 'ampero-sharc')
 p.fila = 0
 for q in transport.packetize(transport.info_request(), 50): p.send(q)
 saiu = len(p.saida); p.fila = 3; p.volta(); saiu3 = len(p.saida); p.fila = 999; r = p.poll()
@@ -125,8 +125,9 @@ for q in outros: p.entrada.append(q); n = p.volta(); volta.append(bytes(p.u.mem_
 ver('mensagens do editor da Hotone e outros SysEx seguem intactos para o firmware', volta == outros and not p.saida)
 p.semmem = True; e = estado(link, 30, r0); p.semmem = False
 ver('sem memoria livre: responde mesmo assim', e in (0, 7), e)
+e = estado(link, 30, troca(r0, 16, b'ampero2-stage'.ljust(16, b'\0'))); ver('arquivo com o nome antigo do alvo (ampero2-stage): aceito', e == 0, e)
 bt = Bt(p); lbt = upload.Link(bt, timeout=3); i = lbt.info()
-ver('Bluetooth: 0x1003 responde, e nada sai pelo USB', i['target'] == 'ampero2-stage' and not p.saida)
+ver('Bluetooth: 0x1003 responde, e nada sai pelo USB', i['target'] == 'ampero-sharc' and not p.saida)
 upload.install(lbt, docs[0], 28, say=lambda *_: None); ver('Bluetooth: 0x1000 grava, sem nada pelo USB; o USB ve o efeito', not p.saida and link.info()['slots'][27]['name'] == m0['name'] and not p.saida_bt)
 qs2 = transport.packetize(transport.write_request(29, r0), 77); antes2 = bytes(flash)
 for q in qs2[:3]: p.send(q)
@@ -135,7 +136,7 @@ ver('pedaco ou confirmacao do outro canal nao entra na transferencia', not p.sai
 for q in qs2[3:]: p.send(q)
 ver('   e ela termina pelo canal dela', p.saida and not p.saida_bt and link.info()['slots'][28]['name'] == m0['name'])
 for q in qs2[:3]: p.send(q)
-ver('pedido completo no outro canal: respondido; a transferencia parada nao grava', lbt.info()['target'] == 'ampero2-stage' and not p.saida)
+ver('pedido completo no outro canal: respondido; a transferencia parada nao grava', lbt.info()['target'] == 'ampero-sharc' and not p.saida)
 p.saida.clear(); p.saida_bt.clear(); p.entrada_bt.append(outros[0]); n = bt.volta()
 ver('Bluetooth: mensagem da Hotone segue intacta', bytes(p.u.mem_read(0x200D0000, n)) == outros[0] and not p.saida_bt)
 p = P(NOVO, bytearray(antes)); flash = p.flash; link = upload.Link(p, timeout=3)
@@ -145,7 +146,7 @@ print('\n-- 0x1001'); ruins = []; total = 0; vistos = {}
 for b in vfxfile.BLOCKS:
     n = k = 0
     while True:
-        try: q = transport.parse_query(link.ask(transport.query_request(b, n), 0x1001), 'ampero2-stage')
+        try: q = transport.parse_query(link.ask(transport.query_request(b, n), 0x1001), 'ampero-sharc')
         except vfxfile.BadFile as e: ruins.append((b, n, str(e))); q = {'count': q['count'] if n else 999, 'installed': False, 'manifest': 1}
         if q['manifest'] is None: break
         if q['installed']: vistos[int(q['manifest']['id'], 16)] = q['manifest']

@@ -20,7 +20,8 @@ enum { USB, BT };                                           /* os dois receptore
 #define MANDA(canal, b, n)      ((int (*)(const u8 *, int))((canal) == USB ? 0x34AC1 : 0x6BD3))(b, n)
 
 enum { SLOTS = 30, REG = 8864, CAB = 24, CLO = 0x88, INI = CAB + CLO, MAXC = 8704 };
-#define TARGET  "ampero2-stage\0\0\0"
+#define TARGET  "ampero-sharc\0\0\0\0"     /* o nome do alvo no SDK, igual no Stage e no Stomp */
+#define ANTIGO_ALVO "ampero2-stage\0\0\0"  /* arquivos feitos antes da troca de nome, .clo inclusive: o mesmo ABI */
 #define ABI     1
 
 static u32 w32(const void *p) { const u8 *b = p; return b[0] | b[1] << 8 | b[2] << 16 | (u32)b[3] << 24; }
@@ -62,7 +63,7 @@ static int valida(const u8 *c, u32 n)
     if (t > MAXC) return 2;
     if (t != n || t & 3) return 3;
     if (~crc32(crc32(crc32(~0u, c, 12), zero, 4), c + 16, n - 16) != w32(c + 12)) return 4;
-    if (!igual(c + 16, TARGET, 16) || w16(c + 32) != ABI) return 5;
+    if ((!igual(c + 16, TARGET, 16) && !igual(c + 16, ANTIGO_ALVO, 16)) || w16(c + 32) != ABI) return 5;
     if (c[34] > 8 || CATEGORIA[c[34]] < 0) return 6;
     if (c[35] || c[63] || n < 96 || w32(r) != w32(c + 36) || w32(r + 4) != c[34]) return 8;
     im = w32(r + 12); re = w32(r + 16);

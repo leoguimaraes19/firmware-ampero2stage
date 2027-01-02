@@ -31,7 +31,7 @@ for j,c in enumerate(casos):
     if c[0]=='fab': cats.append(int(c[1])); idx.append(int(c[2])); files+=bytes(8840); v=[float(x) for x in c[3].split(',')] if len(c)>3 else []
     elif c[0]=='falta': cats.append(int(c[1])); idx.append(0x1000+30); files+=bytes(0x88)+b'VFX\0'+bytes(8840-0x8c)
     else:
-        m,raw=vfxfile.select(vfxfile.load(open(c[1],'rb').read()),'ampero2-stage',1); src=json.load(open(c[0]+'/manifest.json'))['sources']
+        m,raw=vfxfile.select(vfxfile.load(open(c[1],'rb').read()),'ampero-sharc',1); src=json.load(open(c[0]+'/manifest.json'))['sources']
         h=vfxhost.Host(vfxhost.build([os.path.join(c[0],s) for s in src],'%s/h%d'%(work,j))); nomes=[p['name'] for p in m['params']]; v=[float(p['default']) for p in m['params']]; pc={}       # pc: o que o efeito deve receber, quando difere (tempo com Sync)
         for q in filter(None,(c[2] if len(c)>2 else '').split(',')): a,b=q.split('='); b,_,y=b.partition('~'); v[nomes.index(a)]=float(b); pc[a]=float(y or b)
         todos={p.name.decode():i for i,p in enumerate(h.params())}; h=(h,{todos[n]:struct.unpack('<f',struct.pack('<f',pc.get(n,x)))[0] for n,x in zip(nomes,v)},m)

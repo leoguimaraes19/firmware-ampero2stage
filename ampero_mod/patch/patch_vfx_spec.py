@@ -3,7 +3,8 @@ num grupo "VFX", o preset guarda o identificador, e o pedal responde aos comando
 Os slots de Sound Clone ficam so como armazenamento. NAO TESTADO NO PEDAL.
 Aplica sobre a imagem descompactada de UI-QUAD-v29-SLOT-v2-BOTOES (precisa do carregador do DSP, patch_slot.py). Troca:
   MCU  27 tabelas por categoria, o teste de categoria, os ponteiros de leitura de SysEx (USB e Bluetooth) e 8 pontos do envio do preset (patch/vfx/vfx.c);
-  DSP  um desvio por nucleo na fabrica de modulos: indice 0x1000 + slot de qualquer categoria vai ao carregador de containers.
+  DSP  um desvio por nucleo na fabrica de modulos: indice 0x1000 + slot de qualquer categoria vai ao carregador de containers;
+       e o carregador passa a aceitar os dois nomes do alvo.
 uso: python -I patch/patch_vfx_spec.py <image.bin base> <image.bin saida> <image.bin original V1.7.0> <pasta de trabalho>      (usa zig: $ZIG ou o do PATH)"""
 import hashlib, os, shutil, struct, subprocess, sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +30,10 @@ AVISOS = (0x274A0, 0x274FE, 0x2755A)                        # adr r0, texto; bl 
 DSP = [(0x8F0263, 0x80BFC700, '3e02122021003e021028010c00c620068f0066023e068f005204'),
        (0xA80868, 0x80BFC720, '3e02122021003e021028010c00c62006a8006b083e06a8005a0a')]
 FEXT = bytes.fromhex('3e0212202100')
+# O carregador compara os 16 bytes do nome do alvo com "ampero2-stage" em quatro palavras. Os saltos das tres ultimas viram NOP: fica o "ampe"
+# do comeco (e ABI, CRC e limites), para aceitar tambem "ampero-sharc". O nome inteiro e conferido no MCU. (constante comparada, salto)
+NOME = [(0x80BFBD18 + 0x386, bytes.fromhex('000f322d726f20c320070000c101')), (0x80BFBD18 + 0x398, bytes.fromhex('000f6167737420c320070000b801')),
+        (0x80BFBD18 + 0x3AA, bytes.fromhex('800f650020c320070000b001'))]
 LDR = ((0x2928, 0x5e5c78), (0x5e5c78, 0xb14cdc))
 
 def bl(de, para):
@@ -117,6 +122,7 @@ def main():
         cod = bytes.fromhex(cod); p = no_dsp(img, onde, len(cod)); troca(p, bytes(len(cod)), cod)
         sw = 0x800000 + (onde - 0x80A00000) // 2
         troca(no_dsp(img, 0x80A00000 + (ponto - 0x800000) * 2, 6), FEXT, struct.pack('<3H', 0x063E, sw >> 16, sw & 0xffff))
+    for a, velho in NOME: troca(no_dsp(img, a, len(velho)), velho, velho[:-6] + b'\x01\x00' * 3)
     assert len(img) == len(antes) and all(any(a <= i < b for a, b in pode) for i in range(len(img)) if img[i] != antes[i]), 'mudou fora do previsto'
     open(saida, 'wb').write(img); print('sha256', hashlib.sha256(img).hexdigest())
     import json; json.dump({k: v for k, v in sim.items() if k.startswith('vfx_')}, open(os.path.join(pasta, 'simbolos.json'), 'w'))
