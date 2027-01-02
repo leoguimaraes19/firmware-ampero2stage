@@ -1,0 +1,10 @@
+[package]
+name = "roda"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+sharc = { path = "../open-sharc-sim/crates/sharc", default-features = false }
+sharc-isa = { path = "../open-sharc-toolchain/crates/sharc-isa" }
+[profile.release]
+debug = 1
+[workspace]

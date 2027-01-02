@@ -1,0 +1,65 @@
+diff --git a/crates/sharc/src/exec.rs b/crates/sharc/src/exec.rs
+index eec0e0b..dcca923 100644
+--- a/crates/sharc/src/exec.rs
++++ b/crates/sharc/src/exec.rs
+@@ -2963,10 +2963,15 @@ impl Sharc {
+     /// RFRAME: I7 = I6, I6 = DM(0, I6).
+     fn exec_rframe(&mut self, bus: &mut dyn SharcBus) -> Result<(), MemErr> {
+         let i6 = self.core.dag.i[6];
+-        let w = self.core.width_for(None, i6, false);
++        // SHARC+: I6 may be a byte address (the word is read through its normal-word alias)
++        let at = match self.plus {
++            Some(_) => crate::plus::bytes::word_of(i6).map_or(i6, |(w, _)| w),
++            None => i6,
++        };
++        let w = self.core.width_for(None, at, false);
+         let v = self
+             .core
+-            .mem_read(Xfer { addr: i6, w }, &mut self.side, bus)?;
++            .mem_read(Xfer { addr: at, w }, &mut self.side, bus)?;
+         self.core.dag.i[7] = i6;
+         self.core.dag.i[6] = v as u32;
+         self.core.dag_written[0][0] |= 1 << 6 | 1 << 7;
+@@ -3018,6 +3023,14 @@ impl Sharc {
+             0
+         };
+         match by.m {
++            Some(m) if sh != 0 => {
++                let step = crate::core::DagStep {
++                    m: self.core.dag.m[m as usize].wrapping_shl(sh),
++                    l: self.core.dag.l[is].wrapping_shl(sh),
++                    force_circ: true,
++                };
++                self.core.dag_step(is, step)
++            }
+             Some(m) => self.core.dag_update(is, self.core.dag.m[m as usize], true),
+             None if by.bitrev => {
+                 Core::bitrev(self.core.dag.i[is].wrapping_add(by.imm.cast_unsigned()))
+diff --git a/crates/sharc/src/plus/exec.rs b/crates/sharc/src/plus/exec.rs
+index 84db2b6..16171c6 100644
+--- a/crates/sharc/src/plus/exec.rs
++++ b/crates/sharc/src/plus/exec.rs
+@@ -201,6 +201,23 @@ impl Sharc {
+         let t = target::decode(w, space, p.cpu).ok();
+         p.ext = t.map_or(Ext::default(), |t| t.ext);
+         p.dp = t.and_then(|t| t.dp());
++        // Type 7a: bit 39 = (NW), bit 23 = (SW): MODIFY(Ia, Mb) scaled in byte space
++        let mut known = 0;
++        if t.is_some_and(|t| t.insn.form == sharc_isa::FormId::T7a) {
++            if w >> 39 & 1 != 0 {
++                p.ext.op = PlusOp::Scale(Scale::Normal);
++            } else if w >> 23 & 1 != 0 {
++                p.ext.op = PlusOp::Scale(Scale::Short);
++            }
++            known = 1 << 39 | 1 << 23;
++        }
++        // FLUSH DM_CACHE / PM_CACHE: no functional effect here (data is always coherent)
++        if t.is_some_and(|t| t.insn.form == sharc_isa::FormId::T20a) {
++            known = 0x7800_0000;
++        }
++        if let Some(t) = t.filter(|t| t.insn.reserved & !known != 0) {
++            self.side.report(format!("undefined reserved bits {:#x} in {w:#014x} ({:?})", t.insn.reserved, t.insn.form));
++        }
+         t.map(|t| t.insn)
+     }
+ 
